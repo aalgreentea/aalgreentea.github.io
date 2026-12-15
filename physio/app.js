@@ -3,6 +3,9 @@
 var app = document.getElementById('app');
 var CH = window.CHAPTERS || [];
 var DATA = window.CHAPTER_DATA || {};
+var MCQ_SETS = window.MCQ_SETS || [];
+var MCQ_DATA = window.MCQ_DATA || {};
+var homeMode = 'blank'; // 'blank' | 'mcq'
 var ACH = [
   {id:'combo5',  icon:'🔥', name:'콤보 5',        desc:'연속 5번 맞히기'},
   {id:'combo10', icon:'⚡', name:'콤보 10',       desc:'연속 10번 맞히기'},
@@ -59,8 +62,19 @@ function saveRec(id,r){ try{ localStorage.setItem(recKey(id), JSON.stringify(r))
 function showHome(){
   G=null; clear();
   app.appendChild(el('div',{class:'emoji',text:'🧠'}));
-  app.appendChild(el('h1',{text:'인체생리학 빈칸 퀴즈'}));
-  app.appendChild(el('p',{class:'sub',text:'장을 골라서 빈칸을 맞혀보자! 틀린 건 맞힐 때까지 다시 나와 😼'}));
+  app.appendChild(el('h1',{text:'인체생리학 퀴즈'}));
+  app.appendChild(el('p',{class:'sub',text: homeMode==='mcq'
+    ? 'LMS 원본 과제 — 발문 + 보기 그대로 풀어보자!'
+    : '장을 골라서 빈칸을 맞혀보자! 틀린 건 맞힐 때까지 다시 나와 😼'}));
+  var tabs=el('div',{class:'tabs home-tabs'});
+  [['blank','빈칸 퀴즈'],['mcq','원본 과제']].forEach(function(t){
+    tabs.appendChild(el('button',{
+      class:'tab'+(homeMode===t[0]?' on':''),
+      onclick:function(){ if(homeMode!==t[0]){ homeMode=t[0]; showHome(); } }
+    },[t[1], el('small',{text: t[0]==='blank'?'요약 · 과제 A/B':'5지선다 원문'})]));
+  });
+  app.appendChild(tabs);
+  if(homeMode==='mcq'){ showHomeMcq(); return; }
   var grid=el('div',{class:'grid'});
   CH.forEach(function(c){
     var ok = c.ready && chData(c.id);
@@ -77,6 +91,18 @@ function showHome(){
   });
   app.appendChild(grid);
   app.appendChild(el('p',{class:'foot',text:'기록은 이 기기 브라우저에만 저장돼.'}));
+}
+function showHomeMcq(){
+  var grid=el('div',{class:'grid'});
+  MCQ_SETS.forEach(function(s){
+    var d=MCQ_DATA[s.id]; if(!d) return;
+    var r=loadMcqRec(s.id);
+    var kids=[ el('div',{class:'big',text:s.label}), el('div',{class:'small',text:(d.items.length)+'문제 · 원본'}) ];
+    if(r.plays>0) kids.push(el('span',{class:'badge',text:'최고 '+ (r.bestAcc==null?'-':r.bestAcc+'%')}));
+    grid.appendChild(el('button',{class:'card',onclick:function(){ showMcqSet(s.id); }},kids));
+  });
+  app.appendChild(grid);
+  app.appendChild(el('p',{class:'foot',text:'원본은 LMS 발문·보기 그대로야. 기록 키는 빈칸 퀴즈와 따로 저장돼.'}));
 }
 
 // ---------- 화면: 장 메뉴 ----------
@@ -286,5 +312,156 @@ function showEnd(){
 
 // 테스트용 훅 (기능에는 영향 없음)
 window.__quiz = { get G(){return G;}, showHome:showHome, showChapter:showChapter, startGame:startGame };
+
+// ---------- 원본 과제 (MCQ) ----------
+function mcqRecKey(id){ return 'physioMcq.v1.'+id; }
+function loadMcqRec(id){
+  var d={plays:0,bestAcc:null,bestCombo:0,bestScore:0};
+  try{ var s=localStorage.getItem(mcqRecKey(id)); if(s){ var o=JSON.parse(s); for(var k in o) d[k]=o[k]; } }catch(e){}
+  return d;
+}
+function saveMcqRec(id,r){ try{ localStorage.setItem(mcqRecKey(id), JSON.stringify(r)); }catch(e){} }
+
+function showMcqSet(id){
+  G=null; clear();
+  var d=MCQ_DATA[id]; if(!d){ showHome(); return; }
+  var r=loadMcqRec(id);
+  var o=lastOpts['mcq:'+id]||{shuffle:true};
+  app.appendChild(el('button',{class:'back',text:'← 홈으로',onclick:function(){ homeMode='mcq'; showHome(); }}));
+  app.appendChild(el('h1',{text:d.label+' 원본'}));
+  app.appendChild(el('p',{class:'sub',text:'LMS 발문 + 보기 전체 · '+d.items.length+'문제'}));
+  app.appendChild(el('div',{class:'panel'},[ el('div',{class:'stat'},[
+    el('span',{text:'플레이'}), el('b',{text:String(r.plays)}),
+    el('span',{text:'최고 콤보'}), el('b',{text:String(r.bestCombo)}),
+    el('span',{text:'최고 첫시도 정확도'}), el('b',{text:r.bestAcc==null?'-':r.bestAcc+'%'}),
+    el('span',{text:'최고 점수'}), el('b',{text:String(r.bestScore)})
+  ])]));
+  var cbS=el('input',{type:'checkbox'}); cbS.checked=o.shuffle;
+  app.appendChild(el('div',{class:'panel'},[
+    el('label',{class:'toggle'},[cbS,el('span',{},['순서 섞기'])])
+  ]));
+  app.appendChild(el('button',{class:'btn primary',onclick:function(){
+    lastOpts['mcq:'+id]={shuffle:cbS.checked};
+    startMcq(id, cbS.checked);
+  }},['전체 한 판',el('small',{text:d.items.length+'문제'})]));
+}
+
+function startMcq(id, doShuffle, onlyItems, isRetry){
+  var d=MCQ_DATA[id];
+  var items = onlyItems ? onlyItems.slice() : d.items.slice();
+  if(doShuffle) items=shuffle(items);
+  G={ mode:'mcq', id:id, opts:{shuffle:!!doShuffle}, isRetry:!!isRetry,
+      queue:items.slice(), total:items.length, score:0, combo:0, bestCombo:0,
+      firstTry:{}, missed:[], attempts:{}, locked:false, cur:null };
+  nextMcq();
+}
+function nextMcq(){
+  if(!G.queue.length) return showMcqEnd();
+  var it=G.queue.shift();
+  G.attempts[it.n]=(G.attempts[it.n]||0)+1;
+  var order=[]; for(var i=0;i<it.o.length;i++) order.push(i);
+  G.cur={item:it, order:order, missedNow:false, retry:G.attempts[it.n]>1};
+  G.locked=false;
+  renderMcq();
+}
+function renderMcq(){
+  clear();
+  var c=G.cur, it=c.item, d=MCQ_DATA[G.id];
+  var answered = G.total - G.queue.length - 1;
+  if(answered<0) answered=0;
+  app.appendChild(el('div',{class:'hud'},[
+    el('span',{class:'pill',text:(answered+1)+' / '+G.total}),
+    el('span',{class:'pill',id:'scorePill',text:'점수 '+G.score}),
+    el('span',{class:'pill combo',id:'comboPill',text:'🔥 콤보 '+G.combo})
+  ]));
+  var pct=Math.round(100*answered/Math.max(1,G.total));
+  var bar=el('div',{class:'bar'},[el('i')]); bar.firstChild.style.width=pct+'%';
+  app.appendChild(bar);
+  var qbox=el('div',{class:'qbox'});
+  var head=el('div',{class:'qno',text:d.label+' · 문제 '+it.n});
+  if(c.retry) head.appendChild(el('span',{class:'retry-tag',text:'다시'}));
+  qbox.appendChild(head);
+  qbox.appendChild(el('div',{class:'stem-mcq',text:it.stem}));
+  app.appendChild(qbox);
+  var choices=el('div',{class:'choices'});
+  c.order.forEach(function(oi, displayIdx){
+    var label=(displayIdx+1)+'. '+it.o[oi];
+    choices.appendChild(el('button',{
+      class:'choice mcq-choice',
+      'data-idx':String(oi),
+      onclick:function(ev){ pickMcq(+ev.currentTarget.getAttribute('data-idx'), ev.currentTarget); }
+    },[label]));
+  });
+  app.appendChild(choices);
+  app.appendChild(el('button',{class:'btn ghost',onclick:function(){ if(confirm('그만두고 홈으로 갈까?')){ homeMode='mcq'; showHome(); } }},['그만두기']));
+}
+function pickMcq(idx, btn){
+  if(G.locked) return; G.locked=true;
+  var c=G.cur, it=c.item, right=(idx===it.a);
+  var all=document.querySelectorAll('.mcq-choice');
+  Array.prototype.forEach.call(all, function(b){ b.disabled=true; });
+  if(right){
+    btn.classList.add('right');
+    G.combo++; if(G.combo>G.bestCombo) G.bestCombo=G.combo;
+    G.score+=10+Math.min(G.combo,10);
+    if(G.firstTry[it.n]===undefined) G.firstTry[it.n]=!c.retry;
+  } else {
+    btn.classList.add('wrong');
+    Array.prototype.forEach.call(all, function(b){
+      if(+b.getAttribute('data-idx')===it.a) b.classList.add('reveal');
+    });
+    G.combo=0; c.missedNow=true;
+    if(G.firstTry[it.n]===undefined) G.firstTry[it.n]=false;
+    if(navigator.vibrate){ try{ navigator.vibrate(60); }catch(e){} }
+  }
+  var sp=document.getElementById('scorePill'); if(sp) sp.textContent='점수 '+G.score;
+  var cp=document.getElementById('comboPill'); if(cp) cp.textContent='🔥 콤보 '+G.combo;
+  setTimeout(function(){
+    if(c.missedNow){ G.queue.push(it); if(G.missed.indexOf(it)<0) G.missed.push(it); }
+    nextMcq();
+  }, right?650:1400);
+}
+function showMcqEnd(){
+  var d=MCQ_DATA[G.id];
+  var first=0; for(var k in G.firstTry) if(G.firstTry[k]) first++;
+  var acc=Math.round(100*first/Math.max(1,G.total));
+  var r=loadMcqRec(G.id);
+  r.plays++;
+  if(G.bestCombo>r.bestCombo) r.bestCombo=G.bestCombo;
+  if(G.score>r.bestScore && !G.isRetry) r.bestScore=G.score;
+  if(!G.isRetry && (r.bestAcc==null || acc>r.bestAcc)) r.bestAcc=acc;
+  saveMcqRec(G.id,r);
+  clear();
+  app.appendChild(el('div',{class:'emoji',text:acc===100?'🏆':acc>=70?'😸':'🐱'}));
+  app.appendChild(el('h1',{text:G.isRetry?'오답 복습 끝!':'클리어!'}));
+  app.appendChild(el('p',{class:'sub',text:d.label+' 원본'+(G.isRetry?' · 오답 복습':' · 전체')}));
+  app.appendChild(el('div',{class:'panel',style:'text-align:center'},[
+    el('div',{text:'첫 시도 정확도'}),
+    el('div',{class:'big-acc',text:acc+'%'}),
+    el('div',{class:'sub',text:G.total+'문제 중 '+first+'문제를 한 번에 맞혔어'})
+  ]));
+  app.appendChild(el('div',{class:'panel'},[el('div',{class:'stat'},[
+    el('span',{text:'점수'}), el('b',{text:String(G.score)}),
+    el('span',{text:'최고 콤보'}), el('b',{text:String(G.bestCombo)}),
+    el('span',{text:'틀린 문제'}), el('b',{text:G.missed.length+'개'})
+  ])]));
+  if(G.missed.length){
+    var mp=el('div',{class:'panel'},[el('h2',{text:'틀린 문제 (정답)'})]);
+    G.missed.slice().sort(function(a,b){return a.n-b.n;}).forEach(function(it){
+      mp.appendChild(el('div',{class:'miss'},[
+        el('div',{class:'mn',text:'Q'+it.n+'. '}),
+        el('div',{text:it.stem}),
+        el('div',{class:'miss-ans',text:'→ '+(it.a+1)+'. '+it.o[it.a]})
+      ]));
+    });
+    app.appendChild(mp);
+    app.appendChild(el('button',{class:'btn primary',onclick:function(){
+      startMcq(G.id, true, G.missed.slice(), true);
+    }},['틀린 것만 다시']));
+  }
+  app.appendChild(el('button',{class:'btn blue',onclick:function(){ showMcqSet(G.id); }},['세트 메뉴']));
+  app.appendChild(el('button',{class:'btn ghost',onclick:function(){ homeMode='mcq'; showHome(); }},['홈으로']));
+}
+
 showHome();
 })();

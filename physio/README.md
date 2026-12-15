@@ -1,4 +1,4 @@
-# 인체생리학 빈칸 퀴즈
+# 인체생리학 퀴즈 (빈칸 + 원본)
 
 순수 정적 사이트(HTML/CSS/JS, 빌드 없음). 폰에서 쓰기 좋게 만든 빈칸 퀴즈 게임이야.
 
@@ -50,3 +50,15 @@ python3 -m http.server 8000   # 그리고 http://localhost:8000 열기
 ## GitHub Pages
 
 저장소 Settings → Pages 에서 branch 를 main, 폴더를 / (root) 로 지정하면 배포돼.
+
+
+## 원본 과제 (5지선다)
+
+홈 상단 탭 **원본 과제**에서 LMS 발문·보기 그대로 풀 수 있어. 데이터는 `data/mcq.js`.
+
+```
+node tools/gen_mcq.js [오답정리 HTML 폴더]
+```
+
+기본 소스는 `/workspace/study/physiology/과제0*_오답정리.html` (과제06, 07, 08, 08-2, 09, 10).
+각 문항: `{ n, stem, o: [보기...], a: 정답인덱스 }`. 기록 키는 `physioMcq.v1.<id>` (빈칸 `physioQuiz.v1.*` 와 분리).

@@ -95,3 +95,9 @@ mark{background:var(--yellow);color:#000;font-weight:800;padding:0 3px;border-ra
 .frac{display:inline-block;vertical-align:middle;text-align:center;line-height:1.25;margin:0 2px}
 .frac .num{display:block;border-bottom:2px solid var(--ink);padding:0 4px}
 .frac .den{display:block;padding:0 4px}
+
+/* 원본 MCQ */
+.stem-mcq{font-size:18px;line-height:1.55;font-weight:600;margin-top:6px;white-space:pre-wrap}
+.choice.mcq-choice{font-size:16px;font-weight:600;text-align:left;line-height:1.45;min-height:56px}
+.miss-ans{margin-top:6px;font-weight:800;color:var(--green)}
+.home-tabs{margin-top:4px}
