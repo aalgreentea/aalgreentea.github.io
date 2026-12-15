@@ -34,7 +34,17 @@ function toast(html){
   setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 2200);
 }
 function chData(id){ return DATA[id]; }
-function chMeta(id){ for(var i=0;i<CH.length;i++) if(CH[i].id===id) return CH[i]; return null; }
+function chMeta(id){ for(var i=0;i<CH.length;i++) if(CH[i].id===id||CH[i].wrong===id) return CH[i]; return null; }
+function setName(id){ var m=chMeta(id); return (m&&m.wrong===id)?'과제 오답':'요약 문제'; }
+function footNode(d){
+  var f=document.createDocumentFragment();
+  if(d.footnote){
+    if(typeof d.footnote==='string') f.appendChild(el('p',{class:'foot',text:'※ '+d.footnote}));
+    else { var box=el('div',{class:'foot'},[el('b',{text:'※ 답안(오답정리)과 강의자료가 다른 곳'})]); d.footnote.forEach(function(t){ box.appendChild(el('p',{class:'foot-line',text:t})); }); f.appendChild(box); }
+  }
+  if(d.footHtml){ var h=el('div',{class:'foot'}); h.innerHTML=d.footHtml; f.appendChild(h); }
+  return f;
+}
 
 // ---------- 기록 (localStorage) ----------
 function recKey(id){ return 'physioQuiz.v1.'+id; }
@@ -57,7 +67,9 @@ function showHome(){
     var d = ok ? chData(c.id) : null;
     var n = d ? d.sections.reduce(function(a,s){return a+s.items.length;},0) : 0;
     var r = ok ? loadRec(c.id) : null;
-    var small = ok ? (c.title+' · '+n+'문제') : '준비 중';
+    var wd = c.wrong ? chData(c.wrong) : null;
+    var wn = wd ? wd.sections.reduce(function(a,s){return a+s.items.length;},0) : 0;
+    var small = ok ? (c.title+' · 요약 '+n+(wd?' · 오답 '+wn:'')) : '준비 중';
     var kids=[ el('div',{class:'big',text:c.label}), el('div',{class:'small',text:small}) ];
     if(ok && r.plays>0) kids.push(el('span',{class:'badge',text:'최고 콤보 '+r.bestCombo}));
     if(!ok) kids.push(el('span',{class:'badge',text:'🔒 준비 중'}));
@@ -74,6 +86,14 @@ function showChapter(id){
   var o=lastOpts[id]||{shuffle:true,survival:false};
   app.appendChild(el('button',{class:'back',text:'← 홈으로',onclick:showHome}));
   app.appendChild(el('h1',{text:m.label+(m.title?' '+m.title:'')}));
+  if(m.wrong && chData(m.wrong) && chData(m.id)){
+    var tabs=el('div',{class:'tabs'});
+    [[m.id,'요약 문제'],[m.wrong,'과제 오답']].forEach(function(t){
+      var cnt=chData(t[0]).sections.reduce(function(a,s){return a+s.items.length;},0);
+      tabs.appendChild(el('button',{class:'tab'+(t[0]===id?' on':''),onclick:function(){ if(t[0]!==id) showChapter(t[0]); }},[t[1],el('small',{text:cnt+'문제'})]));
+    });
+    app.appendChild(tabs);
+  } else if(id===m.wrong) app.appendChild(el('p',{class:'sub',text:'과제 오답'}));
   var st=el('div',{class:'panel'},[ el('div',{class:'stat'},[
     el('span',{text:'플레이'}), el('b',{text:String(r.plays)}),
     el('span',{text:'최고 콤보'}), el('b',{text:String(r.bestCombo)}),
@@ -93,7 +113,7 @@ function showChapter(id){
   d.sections.forEach(function(s){
     app.appendChild(el('button',{class:'btn blue',onclick:function(){ startGame(id,s.id,opts()); }},[s.title+' 만',el('small',{text:(s.desc?s.desc+' · ':'')+s.items.length+'문제'})]));
   });
-  if(d.footnote) app.appendChild(el('p',{class:'foot',text:'※ '+d.footnote}));
+  app.appendChild(footNode(d));
 }
 
 // ---------- 게임 ----------
@@ -148,7 +168,8 @@ function renderPlay(extra){
   var bar=el('div',{class:'bar'},[el('i',{style:'width:'+pct+'%'})]); app.appendChild(bar);
   if(G.opts.survival && G.hearts===0) app.appendChild(el('div',{class:'warn',text:'하트 0개… 그래도 끝까지 풀 수 있어! 💪'}));
   var qb=el('div',{class:'qbox'+(extra==='ok'?' flash-ok':extra==='bad'?' flash-bad':'')});
-  var qn=el('div',{class:'qno',text:'Q'+c.item.n}); if(c.item.tag) qn.appendChild(el('span',{class:'retry-tag',style:'background:#eceff1',text:c.item.tag}));
+  var qn=el('div',{class:'qno',text:'Q'+c.item.n}); if(c.item.ref) qn.appendChild(el('span',{class:'ref-tag',text:c.item.ref}));
+  if(c.item.tag) qn.appendChild(el('span',{class:'retry-tag',style:'background:#eceff1',text:c.item.tag}));
   if(c.retry) qn.appendChild(el('span',{class:'retry-tag',text:'다시 나온 문제'}));
   qb.appendChild(qn);
   qb.appendChild(sentenceNode(G.step>=c.blanks.length));
@@ -224,7 +245,7 @@ function showEnd(){
   clear();
   app.appendChild(el('div',{class:'emoji',text:acc===100?'🏆':acc>=70?'😸':'🐱'}));
   app.appendChild(el('h1',{text:G.isRetry?'오답 복습 끝!':'클리어!'}));
-  app.appendChild(el('p',{class:'sub',text:m.label+' '+(m.title||'')+(G.secId?' · '+d.sections.filter(function(s){return s.id===G.secId;})[0].title:' · 전체')+(G.opts.survival?' · 생존 모드':'')}));
+  app.appendChild(el('p',{class:'sub',text:m.label+' '+(m.title||'')+' · '+setName(G.id)+(G.secId?' · '+d.sections.filter(function(s){return s.id===G.secId;})[0].title:' · 전체')+(G.opts.survival?' · 생존 모드':'')}));
   app.appendChild(el('div',{class:'panel',style:'text-align:center'},[
     el('div',{text:'첫 시도 정확도'}),
     el('div',{class:'big-acc',text:acc+'%'}),
@@ -247,6 +268,7 @@ function showEnd(){
     G.missed.slice().sort(function(a,b){return a.n-b.n;}).forEach(function(it){
       var line=el('div',{class:'miss'},[el('span',{class:'mn',text:'Q'+it.n+'. '})]);
       it.parts.forEach(function(p){ line.appendChild(typeof p==='string'?document.createTextNode(p):el('mark',{text:p.o[p.a]})); });
+      if(it.ref) line.appendChild(el('span',{class:'ref-tag',text:it.ref}));
       if(it.tag) line.appendChild(el('span',{class:'retry-tag',style:'background:#eceff1',text:it.tag}));
       if(it.note) line.appendChild(el('div',{class:'note',style:'margin:6px 0 0',text:'📝 '+it.note}));
       mp.appendChild(line);
@@ -259,7 +281,7 @@ function showEnd(){
   if(!G.isRetry) app.appendChild(el('button',{class:'btn blue',text:'같은 설정으로 한 판 더',onclick:function(){ startGame(id2,sec,o2); }}));
   app.appendChild(el('button',{class:'btn',text:'장 메뉴로',onclick:function(){ showChapter(id2); }}));
   app.appendChild(el('button',{class:'btn ghost',text:'홈으로',onclick:showHome}));
-  if(d.footnote) app.appendChild(el('p',{class:'foot',text:'※ '+d.footnote}));
+  app.appendChild(footNode(d));
 }
 
 // 테스트용 훅 (기능에는 영향 없음)

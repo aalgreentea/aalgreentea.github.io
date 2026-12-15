@@ -8,6 +8,10 @@
 - `data/ch6.js`, `data/ch8.js`, `data/ch9.js`, `data/ch10.js` 장별 문제 데이터 (장마다 파일 하나)
 - `tools/gen_chapter.js` 정답이 <mark>로 표시된 HTML에서 data/<장id>.js 를 만드는 변환 스크립트 (`node tools/gen_chapter.js 원본.html ch8`)
 
+## 과제 오답 세트
+
+장마다 `data/ch6w.js`, `ch8w.js`, `ch9w.js`, `ch10w.js` (과제 오답)이 따로 있어. `data/chapters.js`의 `wrong: 'ch6w'` 가 장과 연결해 주고, 장 메뉴 위쪽 탭으로 "요약 문제 / 과제 오답"을 고르면 돼. 기록은 세트별로 따로 저장돼(`physioQuiz.v1.ch6w`). 문제의 `ref`(예: 과제07-2)는 작은 배지로, `tag`는 회색 배지로 나와. 데이터는 `node tools/gen_wrong.js` 로 `오답/과제오답_선택형_정답.html` 에서 만들어.
+
 ## 장 추가하는 법 (예: 11장)
 
 1. `data/ch11.js` 를 만든다. 형식은 `data/ch6.js` 와 같아:
