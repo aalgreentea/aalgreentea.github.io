@@ -5,7 +5,7 @@
 - `index.html` 진입점
 - `app.js` 게임 로직 / `style.css` 스타일
 - `data/chapters.js` 장 목록 (홈 화면 카드)
-- `data/ch6.js`, `data/ch8.js` 장별 문제 데이터 (장마다 파일 하나)
+- `data/ch6.js`, `data/ch8.js`, `data/ch10.js` 장별 문제 데이터 (장마다 파일 하나)
 - `tools/gen_chapter.js` 정답이 <mark>로 표시된 HTML에서 data/<장id>.js 를 만드는 변환 스크립트 (`node tools/gen_chapter.js 원본.html ch8`)
 
 ## 장 추가하는 법 (예: 9장)

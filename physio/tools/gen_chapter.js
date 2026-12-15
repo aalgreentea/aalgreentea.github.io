@@ -8,6 +8,8 @@ const CONFIG={
     footnote:'6.2 슈반세포는 PNS(peripheral nervous system)에 분포한다고 강의자료(p8)에 나와 있어서, 책의 "CNS 전체에 슈반세포" 표기는 책 오류로 보고 4번을 강의자료대로 고쳤어. 〔강의자료에 없음〕 표시 문제는 강의자료에서 근거를 못 찾은 책 내용이야.'},
   ch8:{title:'8장 근육생리학',sections:[{id:'s1',title:'8.1~8.3',desc:'골격근 구조 · 힘 발생 기작 · 수축 역학'},{id:'s2',title:'8.4~8.6',desc:'골격근 대사 · 활동 조절 · 평활근과 심근'}],
     footnote:'8.3~8.5(20~37번)는 강의자료(8.1·8.2·8.6만 수록)에 없는 책 내용이라 〔강의자료에 없음〕으로 표시했어. 39번 평활근 수축은 책과 달라서 강의자료를 따랐어.'}
+  ,ch10:{title:'10장 호흡계',sections:[{id:'s1',title:'10.1~10.4',desc:'호흡 개관 · 해부 · 환기의 힘 · 호흡 부피'},{id:'s2',title:'10.5~10.7',desc:'허파 순환 · 기체 교환 · 기체 수송'},{id:'s3',title:'10.8~10.10',desc:'환기 중추조절 · 화학수용기 · 산-염기'}],
+    footnote:'10.10 pH "7.38과 7.42"는 사진이 살짝 흐려서 읽은 거라 책으로 확인이 필요해(강의자료는 7.4, 범위 7.3–7.42). 〔강의자료에 없음〕 표시 문제는 책 요약에만 있고 강의자료에서 못 찾은 내용이야.'}
 }[id];
 const html=fs.readFileSync(src,'utf8');
 const OPEN='\u2039', CLOSE='\u203a';
@@ -24,16 +26,26 @@ while((m=re.exec(body))){
   const tagRe=/<span class="tag">[^<]*<\/span>/;
   if(tagRe.test(t)){ tag=true; t=t.replace(tagRe,''); }
   if(t.indexOf('<')>=0) problems.push('Q'+n+' leftover html '+t);
-  const g=/\(([^()]*?)\)/g; let x; let last=0; const parts=[];
-  while((x=g.exec(t))){
-    if(x[1].indexOf(OPEN)<0) continue;           // not a choice group
-    const opts=x[1].split('/');
-    if(opts.length!==2){problems.push('Q'+n+' opts '+x[1]);continue;}
+  // scan for choice groups: "(A/B)" with one <mark>; supports parentheses nested inside a choice, e.g. "(X/Y(abbr))"
+  let last=0; const parts=[];
+  for(let i=0;i<t.length;i++){
+    if(t[i]!=='(') continue;
+    let depth=0,j=i,slash=-1,hit=-1;
+    for(;j<t.length;j++){
+      if(t[j]==='(')depth++;
+      else if(t[j]===')'){depth--;if(depth===0){hit=j;break;}}
+      else if(t[j]==='/'&&depth===1&&slash<0)slash=j;
+    }
+    if(hit<0) continue;
+    const inner=t.slice(i+1,hit);
+    if(inner.indexOf(OPEN)<0||slash<0) continue;   // not a choice group (maybe contains one: keep scanning inside)
+    const opts=[t.slice(i+1,slash),t.slice(slash+1,hit)];
+    if(opts[1].split('/').length>1 && opts[1].replace(/\([^()]*\)/g,'').indexOf('/')>=0){problems.push('Q'+n+' more than 2 opts '+inner);continue;}
     const marks=opts.map(o=>o.indexOf(OPEN)>=0);
-    if(marks.filter(Boolean).length!==1){problems.push('Q'+n+' marks '+x[1]);continue;}
-    parts.push(t.slice(last,x.index));
+    if(marks.filter(Boolean).length!==1){problems.push('Q'+n+' marks '+inner);continue;}
+    parts.push(t.slice(last,i));
     parts.push({o:opts.map(o=>o.split(OPEN).join('').split(CLOSE).join('')),a:marks[0]?0:1});
-    last=x.index+x[0].length;
+    last=hit+1; i=hit;
   }
   parts.push(t.slice(last));
   const clean=parts.filter(p=>p!=='').map(p=>typeof p==='string'?p.split(OPEN).join('').split(CLOSE).join(''):p);
