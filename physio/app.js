@@ -1,0 +1,266 @@
+(function(){
+'use strict';
+var app = document.getElementById('app');
+var CH = window.CHAPTERS || [];
+var DATA = window.CHAPTER_DATA || {};
+var ACH = [
+  {id:'combo5',  icon:'🔥', name:'콤보 5',        desc:'연속 5번 맞히기'},
+  {id:'combo10', icon:'⚡', name:'콤보 10',       desc:'연속 10번 맞히기'},
+  {id:'nomiss',  icon:'🎯', name:'노미스 클리어', desc:'한 번도 안 틀리고 끝내기'},
+  {id:'conquer', icon:'💪', name:'오답 전부 정복', desc:'틀린 문제를 다시 풀어서 전부 맞히기'},
+  {id:'perfect', icon:'👑', name:'완벽 클리어',   desc:'생존 모드 ON + 노미스 + 하트 3개 그대로'}
+];
+var G = null;      // 진행 중인 게임 상태
+var lastOpts = {}; // 장별 마지막 옵션(섞기/생존)
+
+// ---------- 유틸 ----------
+function el(tag, attrs, kids){
+  var e = document.createElement(tag);
+  if(attrs){ for(var k in attrs){
+    if(k==='class') e.className = attrs[k];
+    else if(k==='text') e.textContent = attrs[k];
+    else if(k.indexOf('on')===0) e.addEventListener(k.slice(2), attrs[k]);
+    else if(attrs[k]===true) e.setAttribute(k,'');
+    else if(attrs[k]!==false && attrs[k]!=null) e.setAttribute(k, attrs[k]);
+  }}
+  (kids||[]).forEach(function(c){ if(c==null) return; e.appendChild(typeof c==='string'?document.createTextNode(c):c); });
+  return e;
+}
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function clear(){ app.innerHTML=''; window.scrollTo(0,0); }
+function toast(html){
+  var box=document.getElementById('toasts');
+  var t=el('div',{class:'toast'}); t.innerHTML=html; box.appendChild(t);
+  setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 2200);
+}
+function chData(id){ return DATA[id]; }
+function chMeta(id){ for(var i=0;i<CH.length;i++) if(CH[i].id===id) return CH[i]; return null; }
+
+// ---------- 기록 (localStorage) ----------
+function recKey(id){ return 'physioQuiz.v1.'+id; }
+function loadRec(id){
+  var d={plays:0,bestAcc:null,bestCombo:0,bestScore:0,ach:{}};
+  try{ var s=localStorage.getItem(recKey(id)); if(s){ var o=JSON.parse(s); for(var k in o) d[k]=o[k]; } }catch(e){}
+  return d;
+}
+function saveRec(id,r){ try{ localStorage.setItem(recKey(id), JSON.stringify(r)); }catch(e){} }
+
+// ---------- 화면: 홈 ----------
+function showHome(){
+  G=null; clear();
+  app.appendChild(el('div',{class:'emoji',text:'🧠'}));
+  app.appendChild(el('h1',{text:'인체생리학 빈칸 퀴즈'}));
+  app.appendChild(el('p',{class:'sub',text:'장을 골라서 빈칸을 맞혀보자! 틀린 건 맞힐 때까지 다시 나와 😼'}));
+  var grid=el('div',{class:'grid'});
+  CH.forEach(function(c){
+    var ok = c.ready && chData(c.id);
+    var d = ok ? chData(c.id) : null;
+    var n = d ? d.sections.reduce(function(a,s){return a+s.items.length;},0) : 0;
+    var r = ok ? loadRec(c.id) : null;
+    var small = ok ? (c.title+' · '+n+'문제') : '준비 중';
+    var kids=[ el('div',{class:'big',text:c.label}), el('div',{class:'small',text:small}) ];
+    if(ok && r.plays>0) kids.push(el('span',{class:'badge',text:'최고 콤보 '+r.bestCombo}));
+    if(!ok) kids.push(el('span',{class:'badge',text:'🔒 준비 중'}));
+    grid.appendChild(el('button',{class:'card',disabled:!ok,onclick:ok?function(){showChapter(c.id);}:null},kids));
+  });
+  app.appendChild(grid);
+  app.appendChild(el('p',{class:'foot',text:'기록은 이 기기 브라우저에만 저장돼.'}));
+}
+
+// ---------- 화면: 장 메뉴 ----------
+function showChapter(id){
+  G=null; clear();
+  var d=chData(id), m=chMeta(id), r=loadRec(id);
+  var o=lastOpts[id]||{shuffle:true,survival:false};
+  app.appendChild(el('button',{class:'back',text:'← 홈으로',onclick:showHome}));
+  app.appendChild(el('h1',{text:m.label+(m.title?' '+m.title:'')}));
+  var st=el('div',{class:'panel'},[ el('div',{class:'stat'},[
+    el('span',{text:'플레이'}), el('b',{text:String(r.plays)}),
+    el('span',{text:'최고 콤보'}), el('b',{text:String(r.bestCombo)}),
+    el('span',{text:'최고 첫시도 정확도'}), el('b',{text:r.bestAcc==null?'-':r.bestAcc+'%'}),
+    el('span',{text:'최고 점수'}), el('b',{text:String(r.bestScore)})
+  ]), el('div',{style:'margin-top:10px;font-size:22px',text:ACH.map(function(a){return r.ach[a.id]?a.icon:'🔒';}).join(' ')}) ]);
+  app.appendChild(st);
+  var cbS=el('input',{type:'checkbox'}); cbS.checked=o.shuffle;
+  var cbH=el('input',{type:'checkbox'}); cbH.checked=o.survival;
+  app.appendChild(el('div',{class:'panel'},[
+    el('label',{class:'toggle'},[cbS,el('span',{},['순서 섞기'])]),
+    el('label',{class:'toggle'},[cbH,el('span',{},['생존 모드 ❤️❤️❤️',el('small',{text:'틀리면 하트가 줄어. 0개여도 끝까지 풀 수 있어!'})])])
+  ]));
+  function opts(){ var v={shuffle:cbS.checked,survival:cbH.checked}; lastOpts[id]=v; return v; }
+  var total=d.sections.reduce(function(a,s){return a+s.items.length;},0);
+  app.appendChild(el('button',{class:'btn primary',onclick:function(){ startGame(id,null,opts()); }},['전체 한 판',el('small',{text:total+'문제'})]));
+  d.sections.forEach(function(s){
+    app.appendChild(el('button',{class:'btn blue',onclick:function(){ startGame(id,s.id,opts()); }},[s.title+' 만',el('small',{text:(s.desc?s.desc+' · ':'')+s.items.length+'문제'})]));
+  });
+  if(d.footnote) app.appendChild(el('p',{class:'foot',text:'※ '+d.footnote}));
+}
+
+// ---------- 게임 ----------
+function startGame(id, secId, o, onlyItems, label){
+  var d=chData(id), items=[];
+  if(onlyItems) items=onlyItems.slice();
+  else d.sections.forEach(function(s){ if(!secId || s.id===secId) items=items.concat(s.items); });
+  if(o.shuffle) items=shuffle(items);
+  G={ id:id, secId:secId, opts:o, isRetry:!!onlyItems, label:label||'',
+      queue:items.slice(), total:items.length, score:0, combo:0, bestCombo:0,
+      hearts:3, minHearts:3, firstTry:{}, missed:[], attempts:{}, earned:{}, cur:null, step:0, locked:false, run:0 };
+  nextQuestion();
+}
+function nextQuestion(){
+  if(!G.queue.length) return showEnd();
+  var it=G.queue.shift();
+  var blanks=[]; it.parts.forEach(function(p,i){ if(typeof p!=='string') blanks.push(i); });
+  var order=blanks.map(function(){ return Math.random()<0.5?[0,1]:[1,0]; });
+  G.attempts[it.n]=(G.attempts[it.n]||0)+1;
+  G.cur={item:it, blanks:blanks, order:order, filled:[], missedNow:false, retry:G.attempts[it.n]>1};
+  G.step=0; G.locked=false;
+  renderPlay();
+}
+function heartsText(){ var s=''; for(var i=0;i<3;i++) s+= i<G.hearts?'❤️':'🖤'; return s; }
+function sentenceNode(final){
+  var c=G.cur, wrap=document.createDocumentFragment();
+  c.item.parts.forEach(function(p,i){
+    if(typeof p==='string'){ wrap.appendChild(document.createTextNode(p)); return; }
+    var bi=c.blanks.indexOf(i), f=c.filled[bi];
+    if(final){ wrap.appendChild(el('mark',{text:p.o[p.a]})); return; }
+    if(f) wrap.appendChild(el('span',{class:'blank '+(f.ok?'ok':'bad'),text:p.o[p.a]}));
+    else if(bi===G.step) wrap.appendChild(el('span',{class:'blank cur',text:'？'}));
+    else wrap.appendChild(el('span',{class:'blank',text:'\u00a0'}));
+  });
+  return wrap;
+}
+function renderPlay(extra){
+  clear();
+  var c=G.cur, doneCount=G.total-G.queue.length-1;
+  app.appendChild(el('div',{class:'row between'},[
+    el('button',{class:'back',text:'← 그만하기',onclick:function(){ if(confirm('그만할까? 이번 판 기록은 저장 안 돼.')) showChapter(G.id); }}),
+    el('span',{class:'pill',text:(G.isRetry?'오답 복습 · ':'')+'남은 '+(G.queue.length+1)+'문제'})
+  ]));
+  var hud=el('div',{class:'hud'},[
+    el('span',{class:'pill',id:'scorePill',text:'점수 '+G.score}),
+    el('span',{class:'pill combo',id:'comboPill',text:'🔥 콤보 '+G.combo}),
+    el('span',{class:'pill',text:'최고 '+G.bestCombo})
+  ]);
+  if(G.opts.survival) hud.appendChild(el('span',{class:'pill hearts',text:heartsText()}));
+  app.appendChild(hud);
+  var pct=Math.round(100*(G.total-G.queue.length-1)/Math.max(1,G.total));
+  var bar=el('div',{class:'bar'},[el('i',{style:'width:'+pct+'%'})]); app.appendChild(bar);
+  if(G.opts.survival && G.hearts===0) app.appendChild(el('div',{class:'warn',text:'하트 0개… 그래도 끝까지 풀 수 있어! 💪'}));
+  var qb=el('div',{class:'qbox'+(extra==='ok'?' flash-ok':extra==='bad'?' flash-bad':'')});
+  var qn=el('div',{class:'qno',text:'Q'+c.item.n}); if(c.retry) qn.appendChild(el('span',{class:'retry-tag',text:'다시 나온 문제'}));
+  qb.appendChild(qn);
+  qb.appendChild(sentenceNode(G.step>=c.blanks.length));
+  app.appendChild(qb);
+  if(c.item.note) app.appendChild(el('div',{class:'note',text:'📝 '+c.item.note}));
+  if(G.step<c.blanks.length){
+    var p=c.item.parts[c.blanks[G.step]], ord=c.order[G.step];
+    var box=el('div',{class:'choices',id:'choices'});
+    ord.forEach(function(side){
+      var b=el('button',{class:'choice',text:p.o[side],'data-side':String(side),onclick:function(){ onChoice(side,b); }});
+      box.appendChild(b);
+    });
+    app.appendChild(box);
+    app.appendChild(el('p',{class:'sub',style:'margin-top:12px;text-align:center',text:'빈칸 '+(G.step+1)+' / '+c.blanks.length}));
+  } else {
+    app.appendChild(el('p',{class:'result '+(c.missedNow?'bad':'ok'),text:c.missedNow?'아쉬워! 이 문제는 나중에 다시 나와 🔁':'다 맞혔어! 👏'}));
+    app.appendChild(el('button',{class:'btn primary',id:'nextBtn',text:G.queue.length?'다음':'결과 보기',onclick:nextQuestion}));
+  }
+}
+function onChoice(side,btn){
+  if(G.locked) return; G.locked=true;
+  var c=G.cur, p=c.item.parts[c.blanks[G.step]], right=(side===p.a);
+  var all=document.querySelectorAll('#choices .choice');
+  Array.prototype.forEach.call(all,function(b){ b.disabled=true; });
+  if(right){
+    btn.classList.add('right');
+    G.combo++; if(G.combo>G.bestCombo) G.bestCombo=G.combo;
+    G.score+=10+Math.min(G.combo,10);
+    c.filled[G.step]={ok:true};
+    if(G.combo===5) earn('combo5');
+    if(G.combo===10) earn('combo10');
+  } else {
+    btn.classList.add('wrong');
+    Array.prototype.forEach.call(all,function(b){ if(+b.getAttribute('data-side')===p.a) b.classList.add('reveal'); });
+    G.combo=0; c.missedNow=true; c.filled[G.step]={ok:false};
+    if(G.opts.survival && G.hearts>0){ G.hearts--; if(G.hearts<G.minHearts) G.minHearts=G.hearts; }
+    if(G.firstTry[c.item.n]===undefined) G.firstTry[c.item.n]=false;
+    if(navigator.vibrate){ try{ navigator.vibrate(60); }catch(e){} }
+  }
+  var sp=document.getElementById('scorePill'); if(sp) sp.textContent='점수 '+G.score;
+  var cp=document.getElementById('comboPill'); if(cp) cp.textContent='🔥 콤보 '+G.combo;
+  setTimeout(function(){
+    G.step++;
+    if(G.step>=c.blanks.length){
+      if(c.missedNow){ G.queue.push(c.item); if(G.missed.indexOf(c.item)<0) G.missed.push(c.item); }
+      else if(G.firstTry[c.item.n]===undefined) G.firstTry[c.item.n]=true;
+    }
+    G.locked=false;
+    renderPlay(right?'ok':'bad');
+  }, right?650:1300);
+}
+function earn(id){
+  if(G.earned[id]) return; G.earned[id]=true;
+  var a=ACH.filter(function(x){return x.id===id;})[0];
+  toast(a.icon+' 업적! <b>'+a.name+'</b>');
+}
+
+// ---------- 결과 ----------
+function showEnd(){
+  var d=chData(G.id), m=chMeta(G.id);
+  var first=0; for(var k in G.firstTry) if(G.firstTry[k]) first++;
+  var acc=Math.round(100*first/Math.max(1,G.total));
+  var noMiss=G.missed.length===0;
+  if(noMiss) earn('nomiss'); else earn('conquer');
+  if(noMiss && G.opts.survival && G.minHearts===3) earn('perfect');
+  var r=loadRec(G.id);
+  r.plays++;
+  if(G.bestCombo>r.bestCombo) r.bestCombo=G.bestCombo;
+  if(G.score>r.bestScore && !G.isRetry) r.bestScore=G.score;
+  if(!G.isRetry && (r.bestAcc==null || acc>r.bestAcc)) r.bestAcc=acc;
+  for(var a in G.earned) r.ach[a]=true;
+  saveRec(G.id,r);
+  clear();
+  app.appendChild(el('div',{class:'emoji',text:acc===100?'🏆':acc>=70?'😸':'🐱'}));
+  app.appendChild(el('h1',{text:G.isRetry?'오답 복습 끝!':'클리어!'}));
+  app.appendChild(el('p',{class:'sub',text:m.label+' '+(m.title||'')+(G.secId?' · '+d.sections.filter(function(s){return s.id===G.secId;})[0].title:' · 전체')+(G.opts.survival?' · 생존 모드':'')}));
+  app.appendChild(el('div',{class:'panel',style:'text-align:center'},[
+    el('div',{text:'첫 시도 정확도'}),
+    el('div',{class:'big-acc',text:acc+'%'}),
+    el('div',{class:'sub',text:G.total+'문제 중 '+first+'문제를 한 번에 맞혔어'})
+  ]));
+  app.appendChild(el('div',{class:'panel'},[el('div',{class:'stat'},[
+    el('span',{text:'점수'}), el('b',{text:String(G.score)}),
+    el('span',{text:'최고 콤보'}), el('b',{text:String(G.bestCombo)}),
+    el('span',{text:'틀린 문제'}), el('b',{text:G.missed.length+'개'}),
+    G.opts.survival?el('span',{text:'남은 하트'}):null, G.opts.survival?el('b',{text:heartsText()}):null
+  ])]));
+  var ap=el('div',{class:'panel'},[el('h2',{text:'업적'})]);
+  ACH.forEach(function(a){
+    var got=!!G.earned[a.id];
+    ap.appendChild(el('div',{class:'ach'+(got?'':' locked')},[el('span',{class:'ic',text:a.icon}),el('div',{},[el('b',{text:a.name+(got?' ✓':'')}),el('small',{text:a.desc})])]));
+  });
+  app.appendChild(ap);
+  if(G.missed.length){
+    var mp=el('div',{class:'panel'},[el('h2',{text:'틀린 문제 (정답 문장)'})]);
+    G.missed.slice().sort(function(a,b){return a.n-b.n;}).forEach(function(it){
+      var line=el('div',{class:'miss'},[el('span',{class:'mn',text:'Q'+it.n+'. '})]);
+      it.parts.forEach(function(p){ line.appendChild(typeof p==='string'?document.createTextNode(p):el('mark',{text:p.o[p.a]})); });
+      if(it.note) line.appendChild(el('div',{class:'note',style:'margin:6px 0 0',text:'📝 '+it.note}));
+      mp.appendChild(line);
+    });
+    app.appendChild(mp);
+    var missedItems=G.missed.slice(), id=G.id, o=G.opts;
+    app.appendChild(el('button',{class:'btn primary',text:'틀린 것만 다시 ('+missedItems.length+'문제)',onclick:function(){ startGame(id,null,o,missedItems,'오답'); }}));
+  }
+  var id2=G.id, sec=G.secId, o2=G.opts;
+  if(!G.isRetry) app.appendChild(el('button',{class:'btn blue',text:'같은 설정으로 한 판 더',onclick:function(){ startGame(id2,sec,o2); }}));
+  app.appendChild(el('button',{class:'btn',text:'장 메뉴로',onclick:function(){ showChapter(id2); }}));
+  app.appendChild(el('button',{class:'btn ghost',text:'홈으로',onclick:showHome}));
+  if(d.footnote) app.appendChild(el('p',{class:'foot',text:'※ '+d.footnote}));
+}
+
+// 테스트용 훅 (기능에는 영향 없음)
+window.__quiz = { get G(){return G;}, showHome:showHome, showChapter:showChapter, startGame:startGame };
+showHome();
+})();
