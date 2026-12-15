@@ -148,7 +148,8 @@ function renderPlay(extra){
   var bar=el('div',{class:'bar'},[el('i',{style:'width:'+pct+'%'})]); app.appendChild(bar);
   if(G.opts.survival && G.hearts===0) app.appendChild(el('div',{class:'warn',text:'하트 0개… 그래도 끝까지 풀 수 있어! 💪'}));
   var qb=el('div',{class:'qbox'+(extra==='ok'?' flash-ok':extra==='bad'?' flash-bad':'')});
-  var qn=el('div',{class:'qno',text:'Q'+c.item.n}); if(c.retry) qn.appendChild(el('span',{class:'retry-tag',text:'다시 나온 문제'}));
+  var qn=el('div',{class:'qno',text:'Q'+c.item.n}); if(c.item.tag) qn.appendChild(el('span',{class:'retry-tag',style:'background:#eceff1',text:c.item.tag}));
+  if(c.retry) qn.appendChild(el('span',{class:'retry-tag',text:'다시 나온 문제'}));
   qb.appendChild(qn);
   qb.appendChild(sentenceNode(G.step>=c.blanks.length));
   app.appendChild(qb);
@@ -246,6 +247,7 @@ function showEnd(){
     G.missed.slice().sort(function(a,b){return a.n-b.n;}).forEach(function(it){
       var line=el('div',{class:'miss'},[el('span',{class:'mn',text:'Q'+it.n+'. '})]);
       it.parts.forEach(function(p){ line.appendChild(typeof p==='string'?document.createTextNode(p):el('mark',{text:p.o[p.a]})); });
+      if(it.tag) line.appendChild(el('span',{class:'retry-tag',style:'background:#eceff1',text:it.tag}));
       if(it.note) line.appendChild(el('div',{class:'note',style:'margin:6px 0 0',text:'📝 '+it.note}));
       mp.appendChild(line);
     });
