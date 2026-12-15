@@ -62,3 +62,8 @@ node tools/gen_mcq.js [오답정리 HTML 폴더]
 
 기본 소스는 `/workspace/study/physiology/과제0*_오답정리.html` (과제06, 07, 08, 08-2, 09, 10).
 각 문항: `{ n, stem, o: [보기...], a: 정답인덱스 }`. 기록 키는 `physioMcq.v1.<id>` (빈칸 `physioQuiz.v1.*` 와 분리).
+
+
+## 복습 OX·객관식 (모범답안)
+
+홈 상단 탭 **복습 OX·객관식**에서 6·8·9·10장 모범답안 포인트를 OX/객관식으로 풀 수 있어. 데이터는 data/model.js (tools/gen_model.py). 기록 키 physioModel.v1.

@@ -108,3 +108,20 @@ mark{background:var(--yellow);color:#000;font-weight:800;padding:0 3px;border-ra
 .cat-break .cheer{font-size:20px;font-weight:800;margin:12px 8px 6px;line-height:1.35}
 .cat-break img{width:min(86vw,340px);max-width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:24px;border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);background:#fff;display:block;margin:12px auto;animation:tin .35s}
 .cat-break .sub{margin:4px 0 10px}
+
+/* 홈 3탭 */
+.home-tabs-3{grid-template-columns:1fr 1fr 1fr}
+.home-tabs-3 .tab{font-size:15px;min-height:70px;padding:6px 4px}
+.home-tabs-3 .tab small{font-size:11px}
+
+/* OX */
+.tf-choices{grid-template-columns:1fr 1fr;gap:12px}
+.tf-btn{font-size:28px;font-weight:900;min-height:72px;text-align:center}
+
+/* 해설 */
+.explain{margin:14px 0 8px;padding:12px 14px;border-radius:16px;border:3px solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink)}
+.explain.ok{background:var(--green-bg);border-color:var(--green);box-shadow:0 4px 0 var(--green)}
+.explain.bad{background:#fff8f0}
+.explain-h{font-weight:900;font-size:17px;margin-bottom:6px}
+.explain-b{margin-top:6px;font-size:15px;line-height:1.5;font-weight:600;white-space:pre-wrap}
+.explain-src{margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
