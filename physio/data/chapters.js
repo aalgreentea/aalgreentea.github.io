@@ -3,6 +3,6 @@
 window.CHAPTERS = [
   { id: 'ch6',  label: '6장',  title: '신경계', ready: true },
   { id: 'ch8',  label: '8장',  title: '근육생리학', ready: true },
-  { id: 'ch9',  label: '9장',  title: '', ready: false },
+  { id: 'ch9',  label: '9장',  title: '심장혈관계', ready: true },
   { id: 'ch10', label: '10장', title: '호흡계', ready: true }
 ];

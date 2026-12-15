@@ -10,6 +10,9 @@ const CONFIG={
     footnote:'8.3~8.5(20~37번)는 강의자료(8.1·8.2·8.6만 수록)에 없는 책 내용이라 〔강의자료에 없음〕으로 표시했어. 39번 평활근 수축은 책과 달라서 강의자료를 따랐어.'}
   ,ch10:{title:'10장 호흡계',sections:[{id:'s1',title:'10.1~10.4',desc:'호흡 개관 · 해부 · 환기의 힘 · 호흡 부피'},{id:'s2',title:'10.5~10.7',desc:'허파 순환 · 기체 교환 · 기체 수송'},{id:'s3',title:'10.8~10.10',desc:'환기 중추조절 · 화학수용기 · 산-염기'}],
     footnote:'10.10 pH "7.38과 7.42"는 사진이 살짝 흐려서 읽은 거라 책으로 확인이 필요해(강의자료는 7.4, 범위 7.3–7.42). 〔강의자료에 없음〕 표시 문제는 책 요약에만 있고 강의자료에서 못 찾은 내용이야.'}
+  ,ch9:{title:'9장 심장혈관계',sections:[{id:'s1',title:'9.1~9.5',desc:'개요 · 경로 · 심장 구조 · 전기적 활성 · 심장주기'},{id:'s2',title:'9.6~9.8',desc:'심박출량 · 혈관계 · 림프계'},{id:'s3',title:'9.9~9.11',desc:'평균동맥압 · 혈액 성분 · 혈소판과 지혈'}],
+    patches:{21:['(탈분극/재분극)시키고','(‹탈분극›/재분극)시키고']},
+    footnote:'35~36번은 책의 "전적으로 외인성 조절" 대신 강의자료 기준이야. 사진이 흐려서 확신 없는 곳(9.3 심장막, 9.5 마지막 bullet 3개, 9.2 직렬·병렬 혈류)은 책으로 확인해줘. 〔강의자료에 없음〕 표시 문제는 책에만 있는 내용이야.'}
 }[id];
 const html=fs.readFileSync(src,'utf8');
 const OPEN='\u2039', CLOSE='\u203a';
@@ -23,8 +26,10 @@ while((m=re.exec(body))){
   if(m[1]!==undefined){cur++; if(m[1].trim()!==CONFIG.sections[cur].title) problems.push('section title mismatch '+m[1]); continue;}
   const n=+m[2]; let t=m[3];
   let tag=false;
-  const tagRe=/<span class="tag">[^<]*<\/span>/;
-  if(tagRe.test(t)){ tag=true; t=t.replace(tagRe,''); }
+  const tagRe=/<span class="tag">([^<]*)<\/span>/;
+  const tm=tagRe.exec(t);
+  if(tm){ tag=tm[1].replace(/[〔〕]/g,'').replace(/^※\s*/,'').trim(); t=t.replace(tagRe,''); }
+  if(CONFIG.patches&&CONFIG.patches[n]){ const pt=CONFIG.patches[n]; if(t.indexOf(pt[0])<0) problems.push('Q'+n+' patch target not found'); t=t.replace(pt[0],pt[1]); }
   if(t.indexOf('<')>=0) problems.push('Q'+n+' leftover html '+t);
   // scan for choice groups: "(A/B)" with one <mark>; supports parentheses nested inside a choice, e.g. "(X/Y(abbr))"
   let last=0; const parts=[];
@@ -50,7 +55,7 @@ while((m=re.exec(body))){
   parts.push(t.slice(last));
   const clean=parts.filter(p=>p!=='').map(p=>typeof p==='string'?p.split(OPEN).join('').split(CLOSE).join(''):p);
   if(clean.some(p=>typeof p==='string'&&(p.indexOf(OPEN)>=0||p.indexOf(CLOSE)>=0))) problems.push('Q'+n+' stray mark');
-  const item={n:n,parts:clean}; if(tag) item.tag='강의자료에 없음';
+  const item={n:n,parts:clean}; if(tag) item.tag=tag;
   secs[cur].items.push(item); total++;
 }
 const all=secs.flatMap(s=>s.items);

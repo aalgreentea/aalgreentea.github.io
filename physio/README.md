@@ -5,21 +5,21 @@
 - `index.html` 진입점
 - `app.js` 게임 로직 / `style.css` 스타일
 - `data/chapters.js` 장 목록 (홈 화면 카드)
-- `data/ch6.js`, `data/ch8.js`, `data/ch10.js` 장별 문제 데이터 (장마다 파일 하나)
+- `data/ch6.js`, `data/ch8.js`, `data/ch9.js`, `data/ch10.js` 장별 문제 데이터 (장마다 파일 하나)
 - `tools/gen_chapter.js` 정답이 <mark>로 표시된 HTML에서 data/<장id>.js 를 만드는 변환 스크립트 (`node tools/gen_chapter.js 원본.html ch8`)
 
-## 장 추가하는 법 (예: 9장)
+## 장 추가하는 법 (예: 11장)
 
-1. `data/ch9.js` 를 만든다. 형식은 `data/ch6.js` 와 같아:
+1. `data/ch11.js` 를 만든다. 형식은 `data/ch6.js` 와 같아:
 
 ```js
 window.CHAPTER_DATA = window.CHAPTER_DATA || {};
-window.CHAPTER_DATA.ch9 = {
-  id: 'ch9',
-  title: '9장 ...',
+window.CHAPTER_DATA.ch11 = {
+  id: 'ch11',
+  title: '11장 ...',
   footnote: '(선택) 장 메뉴/결과 화면 아래에 보여줄 메모',
   sections: [
-    { id: 's1', title: '9.1~9.3', desc: '짧은 설명', items: [
+    { id: 's1', title: '11.1~11.3', desc: '짧은 설명', items: [
       { n: 1, parts: [ { o: ['보기A', '보기B'], a: 0 }, '는 정보를 ', { o: ['보기C', '보기D'], a: 1 }, '로 전달한다.' ] },
       { n: 2, parts: [ '...' ], note: '(선택) 약어 풀이 등' }
     ] }
@@ -30,10 +30,10 @@ window.CHAPTER_DATA.ch9 = {
    - `tag`(예: '강의자료에 없음')를 문제에 넣으면 작은 배지로 표시돼. `parts` 는 문자열(그대로 출력)과 빈칸 객체의 배열이야. 문제당 빈칸 1~3개.
    - 빈칸 객체 `{ o: [A, B], a: 0 }` 에서 `a` 는 정답의 인덱스(0 = 앞, 1 = 뒤). 화면에서는 버튼 순서가 매번 랜덤이야.
    - `n` 은 문제 번호, `note` 는 문제 아래에 작게 나오는 메모(약어 풀네임 등).
-2. `index.html` 에 `<script src="data/ch9.js"></script>` 한 줄을 `data/ch6.js` 아래에 추가.
+2. `index.html` 에 `<script src="data/ch11.js"></script>` 한 줄을 `data/ch6.js` 아래에 추가.
 3. `data/chapters.js` 에서 해당 장의 `title` 을 채우고 `ready: true` 로 바꾼다. 끝!
 
-문제 번호 · 섹션 id 는 장 안에서만 겹치지 않으면 돼. 기록(localStorage)은 장 id 별로 따로 저장돼 (`physioQuiz.v1.ch9`).
+문제 번호 · 섹션 id 는 장 안에서만 겹치지 않으면 돼. 기록(localStorage)은 장 id 별로 따로 저장돼 (`physioQuiz.v1.ch11`).
 
 ## 로컬에서 보기
 
