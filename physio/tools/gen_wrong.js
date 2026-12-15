@@ -16,7 +16,7 @@ for(let li=0;li<lines.length;li++){
   let m;
   if((m=line.match(/^<div class="chap[^"]*">(\d+)장 · ([^<]*)<\/div>/))){
     const id='ch'+m[1]+'w';
-    cur=sets[id]={id:id,title:m[1]+'장 과제 오답',sections:[],defaultTitle:m[2].trim()};
+    cur=sets[id]={id:id,title:m[1]+'장 과제',sections:[],defaultTitle:m[2].trim().replace(/\s*오답$/,'')};
     sec=null; continue;
   }
   if((m=line.match(/^<div class="sec">([^<]*)<\/div>/))){

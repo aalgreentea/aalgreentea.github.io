@@ -35,12 +35,12 @@ function toast(html){
 }
 function chData(id){ return DATA[id]; }
 function chMeta(id){ for(var i=0;i<CH.length;i++) if(CH[i].id===id||CH[i].wrong===id) return CH[i]; return null; }
-function setName(id){ var m=chMeta(id); return (m&&m.wrong===id)?'과제 오답':'요약 문제'; }
+function setName(id){ var m=chMeta(id); return (m&&m.wrong===id)?'과제':'요약 문제'; }
 function footNode(d){
   var f=document.createDocumentFragment();
   if(d.footnote){
     if(typeof d.footnote==='string') f.appendChild(el('p',{class:'foot',text:'※ '+d.footnote}));
-    else { var box=el('div',{class:'foot'},[el('b',{text:'※ 답안(오답정리)과 강의자료가 다른 곳'})]); d.footnote.forEach(function(t){ box.appendChild(el('p',{class:'foot-line',text:t})); }); f.appendChild(box); }
+    else { var box=el('div',{class:'foot'},[el('b',{text:'※ 과제 답안과 강의자료가 다른 곳'})]); d.footnote.forEach(function(t){ box.appendChild(el('p',{class:'foot-line',text:t})); }); f.appendChild(box); }
   }
   if(d.footHtml){ var h=el('div',{class:'foot'}); h.innerHTML=d.footHtml; f.appendChild(h); }
   return f;
@@ -69,7 +69,7 @@ function showHome(){
     var r = ok ? loadRec(c.id) : null;
     var wd = c.wrong ? chData(c.wrong) : null;
     var wn = wd ? wd.sections.reduce(function(a,s){return a+s.items.length;},0) : 0;
-    var small = ok ? (c.title+' · 요약 '+n+(wd?' · 오답 '+wn:'')) : '준비 중';
+    var small = ok ? (c.title+' · 요약 '+n+(wd?' · 과제 '+wn:'')) : '준비 중';
     var kids=[ el('div',{class:'big',text:c.label}), el('div',{class:'small',text:small}) ];
     if(ok && r.plays>0) kids.push(el('span',{class:'badge',text:'최고 콤보 '+r.bestCombo}));
     if(!ok) kids.push(el('span',{class:'badge',text:'🔒 준비 중'}));
@@ -88,12 +88,12 @@ function showChapter(id){
   app.appendChild(el('h1',{text:m.label+(m.title?' '+m.title:'')}));
   if(m.wrong && chData(m.wrong) && chData(m.id)){
     var tabs=el('div',{class:'tabs'});
-    [[m.id,'요약 문제'],[m.wrong,'과제 오답']].forEach(function(t){
+    [[m.id,'요약 문제'],[m.wrong,'과제']].forEach(function(t){
       var cnt=chData(t[0]).sections.reduce(function(a,s){return a+s.items.length;},0);
       tabs.appendChild(el('button',{class:'tab'+(t[0]===id?' on':''),onclick:function(){ if(t[0]!==id) showChapter(t[0]); }},[t[1],el('small',{text:cnt+'문제'})]));
     });
     app.appendChild(tabs);
-  } else if(id===m.wrong) app.appendChild(el('p',{class:'sub',text:'과제 오답'}));
+  } else if(id===m.wrong) app.appendChild(el('p',{class:'sub',text:'과제'}));
   var st=el('div',{class:'panel'},[ el('div',{class:'stat'},[
     el('span',{text:'플레이'}), el('b',{text:String(r.plays)}),
     el('span',{text:'최고 콤보'}), el('b',{text:String(r.bestCombo)}),
