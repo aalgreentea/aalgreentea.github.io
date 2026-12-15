@@ -101,3 +101,10 @@ mark{background:var(--yellow);color:#000;font-weight:800;padding:0 3px;border-ra
 .choice.mcq-choice{font-size:16px;font-weight:600;text-align:left;line-height:1.45;min-height:56px}
 .miss-ans{margin-top:6px;font-weight:800;color:var(--green)}
 .home-tabs{margin-top:4px}
+
+
+/* MCQ 고양이 휴식 */
+.cat-break{text-align:center;padding:8px 0 6px}
+.cat-break .cheer{font-size:20px;font-weight:800;margin:12px 8px 6px;line-height:1.35}
+.cat-break img{width:min(86vw,340px);max-width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:24px;border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);background:#fff;display:block;margin:12px auto;animation:tin .35s}
+.cat-break .sub{margin:4px 0 10px}

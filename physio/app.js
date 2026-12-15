@@ -322,6 +322,19 @@ function loadMcqRec(id){
 }
 function saveMcqRec(id,r){ try{ localStorage.setItem(mcqRecKey(id), JSON.stringify(r)); }catch(e){} }
 
+var MCQ_CATS = [
+  'assets/cats/cat1.jpg','assets/cats/cat2.jpg','assets/cats/cat3.jpg',
+  'assets/cats/cat4.jpg','assets/cats/cat5.jpg','assets/cats/cat6.jpg'
+];
+var MCQ_CAT_LINES = [
+  '5문제 돌파! 고양이 타임 🐱',
+  '잘하고 있어. 잠깐 숨 고르기!',
+  '보상 고양이 도착!',
+  '여기까지 온 너, 귀여워… 아니 대단해',
+  '고양이도 응원하는 중',
+  '조금만 더! 고양이랑 숨 돌리자'
+];
+
 function showMcqSet(id){
   G=null; clear();
   var d=MCQ_DATA[id]; if(!d){ showHome(); return; }
@@ -352,7 +365,7 @@ function startMcq(id, doShuffle, onlyItems, isRetry){
   if(doShuffle) items=shuffle(items);
   G={ mode:'mcq', id:id, opts:{shuffle:!!doShuffle}, isRetry:!!isRetry,
       queue:items.slice(), total:items.length, score:0, combo:0, bestCombo:0,
-      firstTry:{}, missed:[], attempts:{}, locked:false, cur:null };
+      firstTry:{}, missed:[], attempts:{}, locked:false, cur:null, answeredN:0 };
   nextMcq();
 }
 function nextMcq(){
@@ -418,8 +431,31 @@ function pickMcq(idx, btn){
   var cp=document.getElementById('comboPill'); if(cp) cp.textContent='🔥 콤보 '+G.combo;
   setTimeout(function(){
     if(c.missedNow){ G.queue.push(it); if(G.missed.indexOf(it)<0) G.missed.push(it); }
-    nextMcq();
+    afterMcqAnswer();
   }, right?650:1400);
+}
+function afterMcqAnswer(){
+  G.answeredN = (G.answeredN||0)+1;
+  if(!G.queue.length) return showMcqEnd();
+  // 원본 과제만: 5문제마다 고양이 휴식
+  if(G.answeredN % 5 === 0) return showMcqCatBreak();
+  nextMcq();
+}
+function showMcqCatBreak(){
+  clear();
+  var n = G.answeredN;
+  var idx = (Math.floor(n/5)-1) % MCQ_CATS.length;
+  if(idx<0) idx=0;
+  var line = MCQ_CAT_LINES[idx % MCQ_CAT_LINES.length];
+  var wrap = el('div',{class:'cat-break'});
+  wrap.appendChild(el('div',{class:'pill',text:n+'문제 완료 · 남은 '+G.queue.length}));
+  wrap.appendChild(el('div',{class:'cheer',text:line}));
+  var img = el('img',{src:MCQ_CATS[idx], alt:'귀여운 고양이', loading:'eager'});
+  wrap.appendChild(img);
+  wrap.appendChild(el('p',{class:'sub',text:'잠깐 보고 이어서 가자'}));
+  app.appendChild(wrap);
+  app.appendChild(el('button',{class:'btn primary',onclick:function(){ nextMcq(); }},['이어서 풀기']));
+  app.appendChild(el('button',{class:'btn ghost',onclick:function(){ if(confirm('그만두고 홈으로 갈까?')){ homeMode='mcq'; showHome(); } }},['그만두기']));
 }
 function showMcqEnd(){
   var d=MCQ_DATA[G.id];

@@ -54,7 +54,7 @@ python3 -m http.server 8000   # 그리고 http://localhost:8000 열기
 
 ## 원본 과제 (5지선다)
 
-홈 상단 탭 **원본 과제**에서 LMS 발문·보기 그대로 풀 수 있어. 데이터는 `data/mcq.js`.
+홈 상단 탭 **원본 과제**에서 LMS 발문·보기 그대로 풀 수 있어. 데이터는 `data/mcq.js`. 원본 과제 모드에서는 5문제마다 `assets/cats/` 고양이 휴식 화면이 나와.
 
 ```
 node tools/gen_mcq.js [오답정리 HTML 폴더]
